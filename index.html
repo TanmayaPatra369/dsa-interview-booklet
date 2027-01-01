@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Pattern-Based DSA Interview Booklet — 400 Questions in Java</title>
+  <meta name="description" content="A printed-book-style DSA interview handbook with 400 curated questions across 18 coding patterns, Java solutions, dry runs, and progress tracking." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Reading Toolbar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <button id="sidebarToggleBtn" class="icon-btn" type="button" aria-label="Toggle table of contents sidebar" title="Toggle Sidebar (S)">
+          <span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <button id="homeBtn" class="brand-btn" type="button" title="Go to Cover Page">
+          <span class="brand-mark" aria-hidden="true">§</span>
+          <span class="brand-text">DSA Interview Booklet</span>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <div class="progress-summary" aria-label="Overall progress">
+          <div class="progress-meta">
+            <span id="progressText">0 / 400 solved</span>
+            <span class="progress-sep">•</span>
+            <span id="reviseCountText">0 to revise</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="400" aria-valuenow="0" id="progressBarTrack">
+            <div class="progress-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="tocJumpBtn" class="toolbar-btn" type="button" title="Jump to Table of Contents">Contents</button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle Dark Mode">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Backdrop for mobile sidebar drawer -->
+      <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+      <!-- Sidebar Navigator -->
+      <aside id="sidebar" class="sidebar" aria-label="Book chapters and question navigator">
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">Index &amp; Filters</h2>
+          <button id="sidebarCloseBtn" class="icon-btn small" type="button" aria-label="Close sidebar">×</button>
+        </div>
+
+        <div class="sidebar-controls">
+          <div class="search-wrap">
+            <input id="searchInput" type="search" placeholder="Search title, #num, or pattern..." autocomplete="off" aria-label="Search questions" />
+          </div>
+
+          <div class="filter-row">
+            <select id="difficultyFilter" aria-label="Filter by difficulty">
+              <option value="all">All Levels</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+            <select id="patternFilter" aria-label="Filter by pattern">
+              <option value="all">All Patterns</option>
+            </select>
+          </div>
+
+          <div class="filter-chips" role="group" aria-label="Filter by status">
+            <button type="button" class="chip active" data-status="all">All</button>
+            <button type="button" class="chip" data-status="solved">Solved</button>
+            <button type="button" class="chip" data-status="unsolved">Unsolved</button>
+            <button type="button" class="chip" data-status="revise">Revise</button>
+          </div>
+          <div id="filterMatchCount" class="filter-match-count">Showing 5 written / 400 planned</div>
+        </div>
+
+        <nav id="sidebarTree" class="sidebar-tree" aria-label="Chapters and questions"></nav>
+      </aside>
+
+      <!-- Main Book Stage -->
+      <main id="bookStage" class="book-stage" tabindex="-1">
+        <div class="book-viewport">
+          <div id="bookContainer" class="book-container">
+            <!-- Spreads are rendered dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- Bottom Page Navigation -->
+        <nav class="page-nav" aria-label="Page navigation">
+          <button id="prevBtn" class="nav-btn" type="button" aria-label="Previous spread">
+            <span aria-hidden="true">←</span>
+            <span>Previous</span>
+          </button>
+
+          <div class="page-indicator">
+            <span id="spreadLabel">Cover</span>
+            <span class="nav-hint">Use ← → arrow keys</span>
+          </div>
+
+          <button id="nextBtn" class="nav-btn" type="button" aria-label="Next spread">
+            <span>Next</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </nav>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Registry first, then one file per chapter (works offline via file:// with no server or build step) -->
+  <script src="data/registry.js"></script>
+  <script src="data/01-arrays.js"></script>
+  <script src="data/02-two-pointers.js"></script>
+  <script src="data/03-sliding-window.js"></script>
+  <script src="data/04-prefix-sum.js"></script>
+  <script src="data/05-binary-search.js"></script>
+  <script src="data/06-sorting-intervals.js"></script>
+  <script src="data/07-strings.js"></script>
+  <script src="data/08-linked-lists.js"></script>
+  <script src="data/09-stack.js"></script>
+  <script src="data/10-queue-deque.js"></script>
+  <script src="data/11-backtracking.js"></script>
+  <script src="data/12-binary-trees.js"></script>
+  <script src="data/13-bst.js"></script>
+  <script src="data/14-heap.js"></script>
+  <script src="data/15-greedy.js"></script>
+  <script src="data/16-tries.js"></script>
+  <script src="data/17-graphs.js"></script>
+  <script src="data/18-dp.js"></script>
+
+  <!-- Core application logic -->
+  <script src="app.js"></script>
+</body>
+</html>
