@@ -603,6 +603,8 @@ button, input, select {
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  perspective: 2400px;
+  position: relative;
 }
 
 /* Two-page Open Book Spread */
@@ -612,17 +614,373 @@ button, input, select {
   grid-template-columns: 1fr 1fr;
   background: var(--paper-base);
   border-radius: 6px;
-  box-shadow: var(--book-shadow);
+  box-shadow:
+    -6px 0 0 -2px var(--paper-edge),
+    -9px 0 0 -3px var(--paper-line),
+    6px 0 0 -2px var(--paper-edge),
+    9px 0 0 -3px var(--paper-line),
+    var(--book-shadow);
   border: 1px solid var(--paper-line);
   position: relative;
   overflow: hidden;
   min-height: 680px;
-  animation: pageFade 0.2s ease-out;
 }
 
-@keyframes pageFade {
-  from { opacity: 0.65; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+.book-spread.cover-open-in {
+  transform-origin: center center;
+  animation: coverOpenIn 0.52s cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+
+.book-cover.cover-close-in {
+  transform-origin: left center;
+  animation: coverCloseIn 0.48s cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+
+@keyframes coverOpenIn {
+  0% {
+    opacity: 0.45;
+    transform: perspective(2000px) scale(0.96) rotateY(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(2000px) scale(1) rotateY(0deg);
+  }
+}
+
+@keyframes coverCloseIn {
+  0% {
+    opacity: 0.55;
+    transform: perspective(2000px) rotateY(16deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(2000px) rotateY(0deg) scale(1);
+  }
+}
+
+/* ==========================================================================
+   Realistic 3D Book Page-Turnover Stage (Desktop Two-Page Spread)
+   ========================================================================== */
+.book-flip-stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  background: var(--paper-base);
+  border-radius: 6px;
+  border: 1px solid var(--paper-line);
+  box-shadow:
+    -6px 0 0 -2px var(--paper-edge),
+    -9px 0 0 -3px var(--paper-line),
+    6px 0 0 -2px var(--paper-edge),
+    9px 0 0 -3px var(--paper-line),
+    var(--book-shadow);
+  perspective: 2400px;
+  transform-style: preserve-3d;
+  overflow: visible;
+  min-height: 680px;
+}
+
+/* Center spine shadow stays crisp during flip */
+.book-flip-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 34px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(30, 20, 10, 0.045) 38%,
+    rgba(20, 12, 5, 0.16) 50%,
+    rgba(30, 20, 10, 0.045) 62%,
+    transparent 100%
+  );
+}
+
+[data-theme="dark"] .book-flip-stage::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.25) 38%,
+    rgba(0, 0, 0, 0.55) 50%,
+    rgba(0, 0, 0, 0.25) 62%,
+    transparent 100%
+  );
+}
+
+.flip-under-page {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper-base);
+  min-height: 680px;
+  z-index: 1;
+}
+
+.flip-under-page.left {
+  border-radius: 6px 0 0 6px;
+}
+
+.flip-under-page.right {
+  border-radius: 0 6px 6px 0;
+}
+
+.flip-under-page .book-page {
+  height: 100%;
+}
+
+/* Dynamic cast shadows over the resting left/right pages */
+.flip-under-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.book-flip-stage.flip-forward .flip-under-page.left .flip-under-shadow {
+  background: linear-gradient(90deg, rgba(25, 16, 8, 0.22) 0%, rgba(25, 16, 8, 0.08) 55%, rgba(25, 16, 8, 0.26) 100%);
+  animation: shadowLandLeft 0.62s cubic-bezier(0.38, 0.04, 0.22, 1) forwards;
+}
+
+.book-flip-stage.flip-forward .flip-under-page.right .flip-under-shadow {
+  background: linear-gradient(90deg, rgba(25, 16, 8, 0.34) 0%, rgba(25, 16, 8, 0.14) 55%, transparent 100%);
+  animation: shadowLiftRight 0.62s cubic-bezier(0.38, 0.04, 0.22, 1) forwards;
+}
+
+.book-flip-stage.flip-backward .flip-under-page.right .flip-under-shadow {
+  background: linear-gradient(270deg, rgba(25, 16, 8, 0.22) 0%, rgba(25, 16, 8, 0.08) 55%, rgba(25, 16, 8, 0.26) 100%);
+  animation: shadowLandRight 0.62s cubic-bezier(0.38, 0.04, 0.22, 1) forwards;
+}
+
+.book-flip-stage.flip-backward .flip-under-page.left .flip-under-shadow {
+  background: linear-gradient(270deg, rgba(25, 16, 8, 0.34) 0%, rgba(25, 16, 8, 0.14) 55%, transparent 100%);
+  animation: shadowLiftLeft 0.62s cubic-bezier(0.38, 0.04, 0.22, 1) forwards;
+}
+
+[data-theme="dark"] .book-flip-stage.flip-forward .flip-under-page.left .flip-under-shadow,
+[data-theme="dark"] .book-flip-stage.flip-backward .flip-under-page.right .flip-under-shadow {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.24) 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+[data-theme="dark"] .book-flip-stage.flip-forward .flip-under-page.right .flip-under-shadow,
+[data-theme="dark"] .book-flip-stage.flip-backward .flip-under-page.left .flip-under-shadow {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.26) 55%, transparent 100%);
+}
+
+@keyframes shadowLiftRight {
+  0% { opacity: 0.9; }
+  45% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+@keyframes shadowLandLeft {
+  0% { opacity: 0; }
+  45% { opacity: 0.45; }
+  82% { opacity: 0.65; }
+  100% { opacity: 0; }
+}
+
+@keyframes shadowLiftLeft {
+  0% { opacity: 0.9; }
+  45% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+@keyframes shadowLandRight {
+  0% { opacity: 0; }
+  45% { opacity: 0.45; }
+  82% { opacity: 0.65; }
+  100% { opacity: 0; }
+}
+
+/* The physical 3D turning leaf anchored to the center spine */
+.flip-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  z-index: 10;
+  will-change: transform;
+}
+
+.book-flip-stage.flip-forward .flip-leaf {
+  left: 50%;
+  transform-origin: left center;
+  animation: pageTurnForward 0.62s cubic-bezier(0.38, 0.04, 0.22, 1) forwards;
+}
+
+.book-flip-stage.flip-backward .flip-leaf {
+  left: 0;
+  transform-origin: right center;
+  animation: pageTurnBackward 0.62s cubic-bezier(0.38, 0.04, 0.22, 1) forwards;
+}
+
+@keyframes pageTurnForward {
+  0% {
+    transform: rotateY(0deg);
+    box-shadow: 0 0 0 rgba(25, 16, 8, 0);
+  }
+  35% {
+    transform: rotateY(-64deg);
+    box-shadow: -20px 14px 36px rgba(25, 16, 8, 0.22);
+  }
+  65% {
+    transform: rotateY(-122deg);
+    box-shadow: 20px 14px 36px rgba(25, 16, 8, 0.22);
+  }
+  100% {
+    transform: rotateY(-180deg);
+    box-shadow: 0 0 0 rgba(25, 16, 8, 0);
+  }
+}
+
+@keyframes pageTurnBackward {
+  0% {
+    transform: rotateY(0deg);
+    box-shadow: 0 0 0 rgba(25, 16, 8, 0);
+  }
+  35% {
+    transform: rotateY(64deg);
+    box-shadow: 20px 14px 36px rgba(25, 16, 8, 0.22);
+  }
+  65% {
+    transform: rotateY(122deg);
+    box-shadow: -20px 14px 36px rgba(25, 16, 8, 0.22);
+  }
+  100% {
+    transform: rotateY(180deg);
+    box-shadow: 0 0 0 rgba(25, 16, 8, 0);
+  }
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  background: var(--paper-base);
+}
+
+.flip-face .book-page {
+  height: 100%;
+}
+
+.book-flip-stage.flip-forward .flip-face.front {
+  border-radius: 0 6px 6px 0;
+  border-right: 1px solid var(--paper-line);
+}
+
+.book-flip-stage.flip-forward .flip-face.back {
+  transform: rotateY(180deg);
+  border-radius: 6px 0 0 6px;
+  border-left: 1px solid var(--paper-line);
+}
+
+.book-flip-stage.flip-backward .flip-face.front {
+  border-radius: 6px 0 0 6px;
+  border-left: 1px solid var(--paper-line);
+}
+
+.book-flip-stage.flip-backward .flip-face.back {
+  transform: rotateY(-180deg);
+  border-radius: 0 6px 6px 0;
+  border-right: 1px solid var(--paper-line);
+}
+
+/* Curved paper sheen / darkening gradient on the turning leaf */
+.flip-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.book-flip-stage.flip-forward .flip-face.front::after {
+  background: linear-gradient(90deg, rgba(25, 16, 8, 0.14) 0%, rgba(255, 252, 244, 0.16) 52%, rgba(25, 16, 8, 0.28) 100%);
+  animation: leafShadeOut 0.62s ease-in-out forwards;
+}
+
+.book-flip-stage.flip-forward .flip-face.back::after {
+  background: linear-gradient(90deg, rgba(25, 16, 8, 0.26) 0%, rgba(255, 252, 244, 0.14) 48%, rgba(25, 16, 8, 0.14) 100%);
+  animation: leafShadeIn 0.62s ease-in-out forwards;
+}
+
+.book-flip-stage.flip-backward .flip-face.front::after {
+  background: linear-gradient(270deg, rgba(25, 16, 8, 0.14) 0%, rgba(255, 252, 244, 0.16) 52%, rgba(25, 16, 8, 0.28) 100%);
+  animation: leafShadeOut 0.62s ease-in-out forwards;
+}
+
+.book-flip-stage.flip-backward .flip-face.back::after {
+  background: linear-gradient(270deg, rgba(25, 16, 8, 0.26) 0%, rgba(255, 252, 244, 0.14) 48%, rgba(25, 16, 8, 0.14) 100%);
+  animation: leafShadeIn 0.62s ease-in-out forwards;
+}
+
+[data-theme="dark"] .book-flip-stage .flip-face::after {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(255, 245, 225, 0.05) 50%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+@keyframes leafShadeOut {
+  0% { opacity: 0; }
+  60% { opacity: 0.95; }
+  100% { opacity: 1; }
+}
+
+@keyframes leafShadeIn {
+  0% { opacity: 1; }
+  45% { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
+/* Mobile single-page turnover */
+.book-spread.mobile-turn-next {
+  transform-origin: left center;
+  animation: mobileTurnNext 0.42s cubic-bezier(0.24, 0.72, 0.24, 1);
+}
+
+.book-spread.mobile-turn-prev {
+  transform-origin: right center;
+  animation: mobileTurnPrev 0.42s cubic-bezier(0.24, 0.72, 0.24, 1);
+}
+
+@keyframes mobileTurnNext {
+  0% {
+    opacity: 0.35;
+    transform: perspective(1400px) rotateY(-18deg) translateX(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes mobileTurnPrev {
+  0% {
+    opacity: 0.35;
+    transform: perspective(1400px) rotateY(18deg) translateX(-22px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-spread,
+  .book-flip-stage,
+  .flip-leaf,
+  .flip-under-shadow,
+  .flip-face::after,
+  .book-cover {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Center spine / gutter crease shadow */
@@ -1555,11 +1913,13 @@ button, input, select {
 @media (max-width: 900px) {
   .book-stage {
     padding: 14px 12px 18px;
+    overflow-x: hidden;
   }
 
   .book-spread {
     grid-template-columns: 1fr;
     min-height: auto;
+    box-shadow: var(--book-shadow);
   }
 
   .book-spread::after {

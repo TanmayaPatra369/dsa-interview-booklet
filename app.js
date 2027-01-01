@@ -30,6 +30,7 @@
 
   let spreads = [];
   let currentSpreadIndex = 0;
+  let flipTimer = null;
 
   // DOM Elements
   const appShell = document.querySelector(".app-shell");
@@ -919,45 +920,167 @@
     `;
   }
 
-  function renderCurrentSpread() {
-    const spread = spreads[currentSpreadIndex];
-    if (!spread) return;
+  function getSpreadHtml(spread) {
+    if (!spread) return "";
+    if (spread.type === "cover") return renderCover();
+    if (spread.type === "toc") return renderToc(spread);
+    if (spread.type === "chapter") return renderChapterIntro(spread);
+    if (spread.type === "question") return renderQuestionSpread(spread);
+    return "";
+  }
 
-    if (spread.type === "cover") {
-      bookContainer.innerHTML = renderCover();
-    } else if (spread.type === "toc") {
-      bookContainer.innerHTML = renderToc(spread);
-    } else if (spread.type === "chapter") {
-      bookContainer.innerHTML = renderChapterIntro(spread);
-    } else if (spread.type === "question") {
-      bookContainer.innerHTML = renderQuestionSpread(spread);
+  function syncChromeForSpread(spread) {
+    if (spread.type === "question") {
       expandedChapters[spread.chapter.number] = true;
     }
-
     prevBtn.disabled = currentSpreadIndex <= 0;
     nextBtn.disabled = currentSpreadIndex >= spreads.length - 1;
     spreadLabel.textContent = spread.label;
-
     state.lastSpreadId = spread.id;
     saveState();
     renderSidebar();
   }
 
+  function cancelActiveFlip() {
+    if (flipTimer !== null) {
+      clearTimeout(flipTimer);
+      flipTimer = null;
+    }
+  }
+
+  function renderCurrentSpread() {
+    cancelActiveFlip();
+    const spread = spreads[currentSpreadIndex];
+    if (!spread) return;
+    bookContainer.innerHTML = getSpreadHtml(spread);
+    syncChromeForSpread(spread);
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function isSinglePageViewport() {
+    return window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
+  }
+
+  function extractPagesFromHtml(html) {
+    const temp = document.createElement("div");
+    temp.innerHTML = html;
+    const spreadEl = temp.querySelector(".book-spread");
+    const leftEl = spreadEl ? spreadEl.querySelector(".book-page.left") : null;
+    const rightEl = spreadEl ? spreadEl.querySelector(".book-page.right") : null;
+    return {
+      leftHtml: leftEl ? leftEl.outerHTML : "",
+      rightHtml: rightEl ? rightEl.outerHTML : ""
+    };
+  }
+
+  function navigateToSpread(nextIdx) {
+    if (nextIdx < 0 || nextIdx >= spreads.length || nextIdx === currentSpreadIndex) return;
+
+    const oldIdx = currentSpreadIndex;
+    const oldSpread = spreads[oldIdx];
+    const newSpread = spreads[nextIdx];
+    const goingForward = nextIdx > oldIdx;
+
+    // If a flip was already running, grab the currently committed spread HTML cleanly
+    const wasFlipping = flipTimer !== null;
+    cancelActiveFlip();
+
+    const oldHtml = wasFlipping ? getSpreadHtml(oldSpread) : bookContainer.innerHTML;
+    const oldHeight = bookContainer.offsetHeight || 680;
+    const newHtml = getSpreadHtml(newSpread);
+
+    currentSpreadIndex = nextIdx;
+    syncChromeForSpread(newSpread);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // Reduced motion fallback
+    if (prefersReducedMotion()) {
+      bookContainer.innerHTML = newHtml;
+      return;
+    }
+
+    // Cover <-> Open Book transition
+    if (oldSpread.type === "cover" || newSpread.type === "cover") {
+      bookContainer.innerHTML = newHtml;
+      const target = bookContainer.firstElementChild;
+      if (target) {
+        target.classList.add(oldSpread.type === "cover" ? "cover-open-in" : "cover-close-in");
+      }
+      return;
+    }
+
+    // Mobile single-page turnover
+    if (isSinglePageViewport()) {
+      bookContainer.innerHTML = newHtml;
+      const target = bookContainer.querySelector(".book-spread");
+      if (target) {
+        target.classList.add(goingForward ? "mobile-turn-next" : "mobile-turn-prev");
+      }
+      return;
+    }
+
+    // Desktop realistic 3D two-page book leaf turnover
+    const oldPages = extractPagesFromHtml(oldHtml);
+    const newPages = extractPagesFromHtml(newHtml);
+    if (!oldPages.leftHtml || !oldPages.rightHtml || !newPages.leftHtml || !newPages.rightHtml) {
+      bookContainer.innerHTML = newHtml;
+      return;
+    }
+
+    // Measure incoming spread height offscreen so the turning leaf matches cleanly
+    const measureHost = document.createElement("div");
+    measureHost.style.position = "absolute";
+    measureHost.style.visibility = "hidden";
+    measureHost.style.pointerEvents = "none";
+    measureHost.style.width = `${bookContainer.offsetWidth || 1000}px`;
+    measureHost.innerHTML = newHtml;
+    document.body.appendChild(measureHost);
+    const newHeight = measureHost.offsetHeight || 680;
+    document.body.removeChild(measureHost);
+
+    const stageHeight = Math.max(680, oldHeight, newHeight);
+    const dirClass = goingForward ? "flip-forward" : "flip-backward";
+
+    const underLeft = goingForward ? oldPages.leftHtml : newPages.leftHtml;
+    const underRight = goingForward ? newPages.rightHtml : oldPages.rightHtml;
+    const leafFront = goingForward ? oldPages.rightHtml : oldPages.leftHtml;
+    const leafBack = goingForward ? newPages.leftHtml : oldPages.rightHtml;
+
+    bookContainer.innerHTML = `
+      <div class="book-flip-stage ${dirClass}" style="height: ${stageHeight}px;" aria-hidden="true">
+        <div class="flip-under-page left">
+          ${underLeft}
+          <div class="flip-under-shadow"></div>
+        </div>
+        <div class="flip-under-page right">
+          ${underRight}
+          <div class="flip-under-shadow"></div>
+        </div>
+        <div class="flip-leaf">
+          <div class="flip-face front">${leafFront}</div>
+          <div class="flip-face back">${leafBack}</div>
+        </div>
+      </div>
+    `;
+
+    flipTimer = setTimeout(() => {
+      flipTimer = null;
+      bookContainer.innerHTML = getSpreadHtml(spreads[currentSpreadIndex]);
+    }, 630);
+  }
+
   function jumpToSpread(id) {
     const idx = spreads.findIndex((s) => s.id === id);
     if (idx === -1) return;
-    currentSpreadIndex = idx;
-    renderCurrentSpread();
-    window.scrollTo({ top: 0, behavior: "smooth" });
     closeMobileSidebar();
+    navigateToSpread(idx);
   }
 
   function stepSpread(delta) {
-    const nextIdx = currentSpreadIndex + delta;
-    if (nextIdx < 0 || nextIdx >= spreads.length) return;
-    currentSpreadIndex = nextIdx;
-    renderCurrentSpread();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigateToSpread(currentSpreadIndex + delta);
   }
 
   // ---------- Theme & Sidebar ----------
