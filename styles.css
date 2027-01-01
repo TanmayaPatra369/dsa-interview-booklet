@@ -607,7 +607,7 @@ button, input, select {
   position: relative;
 }
 
-/* Two-page Open Book Spread */
+/* Two-page Open Book Spread — uniform printed-book height on desktop */
 .book-spread {
   width: 100%;
   display: grid;
@@ -623,7 +623,7 @@ button, input, select {
   border: 1px solid var(--paper-line);
   position: relative;
   overflow: hidden;
-  min-height: 680px;
+  height: clamp(620px, calc(100vh - 156px), 780px);
 }
 
 .book-spread.cover-open-in {
@@ -678,7 +678,7 @@ button, input, select {
   perspective: 2400px;
   transform-style: preserve-3d;
   overflow: visible;
-  min-height: 680px;
+  height: clamp(620px, calc(100vh - 156px), 780px);
 }
 
 /* Center spine shadow stays crisp during flip */
@@ -717,7 +717,7 @@ button, input, select {
   position: relative;
   overflow: hidden;
   background: var(--paper-base);
-  min-height: 680px;
+  height: 100%;
   z-index: 1;
 }
 
@@ -1016,11 +1016,14 @@ button, input, select {
 
 /* Stacked subtle page edges left & right */
 .book-page {
-  padding: 34px 40px 54px;
+  padding: 28px 40px 44px;
   display: flex;
   flex-direction: column;
   position: relative;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 16%, transparent 86%, rgba(120, 96, 62, 0.04));
 }
@@ -1035,6 +1038,7 @@ button, input, select {
 
 /* Running header & footer */
 .running-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1045,11 +1049,34 @@ button, input, select {
   color: var(--ink-muted);
   border-bottom: 1px solid var(--paper-line-soft);
   padding-bottom: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .page-body {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-line) transparent;
+}
+
+.page-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.page-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.page-body::-webkit-scrollbar-thumb {
+  background: var(--paper-line);
+  border-radius: 999px;
+}
+
+.page-body::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
 }
 
 .page-footer {
@@ -1082,7 +1109,7 @@ button, input, select {
 .book-cover {
   width: 100%;
   max-width: 520px;
-  min-height: 670px;
+  height: clamp(620px, calc(100vh - 156px), 780px);
   background: var(--cover-bg);
   color: var(--cover-cream);
   border-radius: 4px 12px 12px 4px;
@@ -1889,6 +1916,161 @@ button, input, select {
   transform: translateY(0);
 }
 
+/* LeetCode / External Practice Link Badge */
+.lc-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #8f4e00;
+  background: #fff2dc;
+  border: 1px solid #e6c083;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.lc-link-btn:hover {
+  background: #ffa116;
+  border-color: #e08900;
+  color: #1f1404;
+  transform: translateY(-1px);
+}
+
+.lc-link-btn .lc-num {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+[data-theme="dark"] .lc-link-btn {
+  color: #ffbe5c;
+  background: rgba(255, 161, 22, 0.14);
+  border-color: rgba(255, 161, 22, 0.38);
+}
+
+[data-theme="dark"] .lc-link-btn:hover {
+  background: #ffa116;
+  border-color: #ffa116;
+  color: #1a1206;
+}
+
+.lc-link-btn.practice {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.lc-link-btn.practice:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Embedded YouTube Video Tab */
+.video-card {
+  border: 1px solid var(--paper-line);
+  border-radius: 6px;
+  background: var(--paper-alt);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.video-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--paper-line-soft);
+  font-size: 0.78rem;
+}
+
+.video-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.video-channel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cc2929;
+  display: inline-block;
+}
+
+.video-ext-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.video-ext-link:hover {
+  text-decoration: underline;
+}
+
+.video-frame-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%; /* 16:9 aspect ratio */
+  background: #141210;
+}
+
+.video-frame-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-title-bar {
+  padding: 8px 12px;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.video-fallback-box {
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--paper-alt);
+  border: 1px dashed var(--paper-line);
+  border-radius: 6px;
+  margin-bottom: 14px;
+}
+
+.video-fallback-box p {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  color: var(--ink-muted);
+  margin: 0 0 14px;
+}
+
+.video-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 5px;
+  background: #c42323;
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.video-search-btn:hover {
+  background: #9f1b1b;
+}
+
 /* Responsive: Single-Page Layout on Tablets & Mobile */
 @media (max-width: 1020px) {
   .sidebar {
@@ -1918,7 +2100,9 @@ button, input, select {
 
   .book-spread {
     grid-template-columns: 1fr;
+    height: auto;
     min-height: auto;
+    overflow: visible;
     box-shadow: var(--book-shadow);
   }
 
@@ -1930,6 +2114,13 @@ button, input, select {
   .book-page.left,
   .book-page.right {
     padding: 24px 20px 44px;
+    height: auto;
+    overflow: visible;
+  }
+
+  .page-body {
+    overflow-y: visible;
+    padding-right: 0;
   }
 
   .book-page.left {

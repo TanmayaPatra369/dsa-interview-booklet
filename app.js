@@ -742,6 +742,61 @@
     return html;
   }
 
+  function getQuestionLink(qNum) {
+    const store = window.BOOK_LINKS || {};
+    return store[qNum] || store[String(qNum)] || null;
+  }
+
+  function renderLeetCodeBadge(q) {
+    const link = getQuestionLink(q.number);
+    if (!link || !link.lcUrl) return "";
+    if (link.lcNum !== null && link.lcNum !== undefined) {
+      return `<a class="lc-link-btn" href="${escapeHtml(link.lcUrl)}" target="_blank" rel="noopener noreferrer" title="Open LeetCode Question ${escapeHtml(link.lcNum)}: ${escapeHtml(q.title)}">LeetCode <span class="lc-num">#${escapeHtml(link.lcNum)}</span> <span aria-hidden="true">↗</span></a>`;
+    }
+    const label = link.site ? escapeHtml(link.site) : "Practice";
+    return `<a class="lc-link-btn practice" href="${escapeHtml(link.lcUrl)}" target="_blank" rel="noopener noreferrer" title="Open ${label}: ${escapeHtml(q.title)}">${label} <span aria-hidden="true">↗</span></a>`;
+  }
+
+  function renderVideoPanel(q, isActive) {
+    const link = getQuestionLink(q.number);
+    const searchQuery = encodeURIComponent(`${q.title} leetcode striver neetcode`);
+    const searchUrl = `https://www.youtube.com/results?search_query=${searchQuery}`;
+
+    if (link && link.ytId) {
+      const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(link.ytId)}`;
+      const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(link.ytId)}?rel=0&modestbranding=1`;
+      const channel = link.ytChannel || "YouTube";
+      const ytTitle = link.ytTitle || `${q.title} — Video Explanation`;
+      const iframeHtml = isActive
+        ? `<iframe src="${embedUrl}" title="${escapeHtml(ytTitle)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+        : "";
+      return `
+        <div class="tab-panel ${isActive ? "active" : ""}" data-tab-panel="video">
+          <div class="video-card">
+            <div class="video-card-head">
+              <span class="video-channel"><span class="video-channel-dot" aria-hidden="true"></span>${escapeHtml(channel)}</span>
+              <a class="video-ext-link" href="${watchUrl}" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
+            </div>
+            <div class="video-frame-wrap">${iframeHtml}</div>
+            <div class="video-title-bar">${escapeHtml(ytTitle)}</div>
+          </div>
+          <p class="book-prose" style="font-size:0.86rem;color:var(--ink-muted);">
+            If playback is blocked inside the page (some creators disable embedding, or when opening via <code>file://</code>), click <strong>Watch on YouTube ↗</strong> above to open it directly.
+          </p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tab-panel ${isActive ? "active" : ""}" data-tab-panel="video">
+        <div class="video-fallback-box">
+          <p>No pre-verified embed was linked for <strong>#${q.number} ${escapeHtml(q.title)}</strong> yet. Find a walkthrough from Striver, NeetCode, or LeetCode directly on YouTube.</p>
+          <a class="video-search-btn" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Search on YouTube ↗</a>
+        </div>
+      </div>
+    `;
+  }
+
   function renderQuestionSpread(spread) {
     const { chapter: meta, question: q } = spread;
     const isSolved = Boolean(state.solved[q.number]);
@@ -817,6 +872,8 @@
       </div>
     `;
 
+    const videoPanel = renderVideoPanel(q, activeTab === "video");
+
     const rightContent = isSolShown
       ? `
         <div class="sol-toolbar">
@@ -828,11 +885,13 @@
           <button type="button" class="tab-btn ${activeTab === "brute" ? "active" : ""}" role="tab" aria-selected="${activeTab === "brute"}" data-tab-q="${q.number}" data-tab="brute">Brute Force</button>
           <button type="button" class="tab-btn ${activeTab === "optimal" ? "active" : ""}" role="tab" aria-selected="${activeTab === "optimal"}" data-tab-q="${q.number}" data-tab="optimal">Optimal</button>
           <button type="button" class="tab-btn ${activeTab === "why" ? "active" : ""}" role="tab" aria-selected="${activeTab === "why"}" data-tab-q="${q.number}" data-tab="why">Why This Pattern</button>
+          <button type="button" class="tab-btn ${activeTab === "video" ? "active" : ""}" role="tab" aria-selected="${activeTab === "video"}" data-tab-q="${q.number}" data-tab="video">Video</button>
         </div>
 
         ${brutePanel}
         ${optimalPanel}
         ${whyPanel}
+        ${videoPanel}
 
         ${renderDryRun(q.dryRun)}
 
@@ -867,6 +926,7 @@
                 <div class="q-meta-line">
                   <span class="q-num-badge">#${q.number}</span>
                   <span class="diff-badge ${diffClass}">${escapeHtml(q.difficulty)}</span>
+                  ${renderLeetCodeBadge(q)}
                 </div>
                 <h1 class="q-title">${escapeHtml(q.title)}</h1>
               </div>
@@ -989,7 +1049,6 @@
     cancelActiveFlip();
 
     const oldHtml = wasFlipping ? getSpreadHtml(oldSpread) : bookContainer.innerHTML;
-    const oldHeight = bookContainer.offsetHeight || 680;
     const newHtml = getSpreadHtml(newSpread);
 
     currentSpreadIndex = nextIdx;
@@ -1022,7 +1081,7 @@
       return;
     }
 
-    // Desktop realistic 3D two-page book leaf turnover
+    // Desktop realistic 3D two-page book leaf turnover (uniform equal-sized pages)
     const oldPages = extractPagesFromHtml(oldHtml);
     const newPages = extractPagesFromHtml(newHtml);
     if (!oldPages.leftHtml || !oldPages.rightHtml || !newPages.leftHtml || !newPages.rightHtml) {
@@ -1030,27 +1089,14 @@
       return;
     }
 
-    // Measure incoming spread height offscreen so the turning leaf matches cleanly
-    const measureHost = document.createElement("div");
-    measureHost.style.position = "absolute";
-    measureHost.style.visibility = "hidden";
-    measureHost.style.pointerEvents = "none";
-    measureHost.style.width = `${bookContainer.offsetWidth || 1000}px`;
-    measureHost.innerHTML = newHtml;
-    document.body.appendChild(measureHost);
-    const newHeight = measureHost.offsetHeight || 680;
-    document.body.removeChild(measureHost);
-
-    const stageHeight = Math.max(680, oldHeight, newHeight);
     const dirClass = goingForward ? "flip-forward" : "flip-backward";
-
     const underLeft = goingForward ? oldPages.leftHtml : newPages.leftHtml;
     const underRight = goingForward ? newPages.rightHtml : oldPages.rightHtml;
     const leafFront = goingForward ? oldPages.rightHtml : oldPages.leftHtml;
     const leafBack = goingForward ? newPages.leftHtml : oldPages.rightHtml;
 
     bookContainer.innerHTML = `
-      <div class="book-flip-stage ${dirClass}" style="height: ${stageHeight}px;" aria-hidden="true">
+      <div class="book-flip-stage ${dirClass}" aria-hidden="true">
         <div class="flip-under-page left">
           ${underLeft}
           <div class="flip-under-shadow"></div>
